@@ -28,7 +28,7 @@ Was responsible for, and helped ship, reproducible pipelines with Nix and Docker
 #### FSFE
 
 Owned an improvement end to end: cut slow graph database queries from ~80s to ~30s, and made it usable in the
-UI through a search filter, live on [TEDective](https://tedective.org). Also raised test coverage to 80%.
+UI through a search filter, live on [TEDective](https://tedective.org). Also raised test coverage to 85%.
 
 Find me on [LinkedIn](https://www.linkedin.com/in/nedasadamavicius/)
 
