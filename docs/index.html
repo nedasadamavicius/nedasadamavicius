@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nedas Adamavicius</title>
+<meta name="description" content="Nedas Adamavicius, product-facing software engineer.">
+<meta property="og:title" content="Nedas Adamavicius">
+<meta property="og:description" content="Product-facing software engineer.">
+<meta name="theme-color" content="#050608">
+<style>
+  :root {
+    --ink: #e6e9ee;
+    --muted: #8b929c;
+    --dim: #5a616c;
+    --amber: #c9a94a;
+    --night: #050608;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #020203; color: var(--ink); font-family: var(--font); }
+  body { overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+  #city { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+
+  /* Overlay text in the sky */
+  .sky-text { position: fixed; top: 0; left: 0; right: 0; padding: 34px 40px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  .sky-text > * { pointer-events: auto; }
+  .name { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .42em; line-height: 1.3; }
+  .role { margin: 10px 0 0; font-size: 12px; letter-spacing: .36em; color: var(--muted); text-transform: uppercase; }
+  .hint { margin: 28px 0 0; font-size: 14px; color: var(--muted); max-width: 300px; line-height: 1.6; transition: opacity .6s; }
+  .hint.gone { opacity: 0; }
+  .links { display: flex; gap: 22px; font-size: 14px; }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover, .links a:focus-visible { color: var(--ink); text-decoration: underline; }
+
+  /* SVG bits */
+  .win { fill: #c9a94a; opacity: var(--o); transition: opacity .35s ease; }
+  .bld { cursor: pointer; outline: none; }
+  .bld .body { fill: #020203; transition: fill .3s; }
+  .bld .rim { fill: none; stroke: rgba(216, 221, 230, .07); stroke-width: 1; transition: stroke .3s; }
+  .bld.on .win { opacity: .92; }
+  .bld.on .rim { stroke: rgba(201, 169, 74, .35); }
+  .bld:focus-visible .rim { stroke: var(--amber); stroke-width: 1.5; }
+  .street-label { fill: var(--dim); font: 12px var(--font); transition: fill .3s; pointer-events: none; }
+  .bld.on + .street-label, .street-label.on { fill: var(--amber); }
+  .flicker { animation: flick 9s infinite steps(1); }
+  @keyframes flick { 0%, 100% { opacity: var(--o); } 47% { opacity: .05; } 52% { opacity: var(--o); } }
+  .star { fill: #e6e9ee; }
+  .twinkle { animation: tw 5s ease-in-out infinite; }
+  @keyframes tw { 50% { opacity: .15; } }
+
+  /* Story panel */
+  .scrim { position: fixed; inset: 0; background: rgba(3, 3, 4, .45); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  #panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%);
+    background: #0b0d11; border-left: 1px solid #1f242e;
+    transform: translateX(100%); transition: transform .45s cubic-bezier(.2, .7, .2, 1);
+    overflow-y: auto; padding: 72px 44px 48px; outline: none;
+  }
+  #panel.open { transform: none; }
+  .close {
+    position: absolute; top: 22px; right: 22px; padding: 6px 0;
+    background: none; border: none; color: var(--muted); font: 14px var(--font);
+    cursor: pointer;
+  }
+  .close:hover, .close:focus-visible { color: var(--ink); text-decoration: underline; outline: none; }
+  #panel h2 { font-size: 26px; line-height: 1.2; margin: 0 0 22px; font-weight: 700; }
+  #panel p, #panel li { color: #b4bac4; font-size: 16px; line-height: 1.7; }
+  #panel p { margin: 0 0 16px; }
+  #panel ul { padding-left: 18px; margin: 0 0 16px; }
+  #panel li + li { margin-top: 10px; }
+  #panel a { color: var(--amber); }
+  #panel .aside { margin-top: 28px; padding-top: 20px; border-top: 1px solid #1f242e; color: var(--muted); font-size: 15px; }
+  .nav-row { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1f242e; }
+  .nav-row button { background: none; border: none; color: var(--muted); font: 14px var(--font); cursor: pointer; padding: 6px 0; }
+  .nav-row button:hover, .nav-row button:focus-visible { color: var(--ink); text-decoration: underline; outline: none; }
+
+  .stories { display: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .sky-text { padding: 24px 22px; flex-direction: column; gap: 18px; }
+    .name { font-size: 16px; letter-spacing: .3em; }
+    .role { font-size: 10px; letter-spacing: .24em; }
+    .hint { margin-top: 18px; font-size: 13px; }
+    .links { order: -1; align-self: flex-end; position: absolute; top: 24px; right: 22px; gap: 16px; font-size: 13px; }
+    .sky-text > div:first-child { margin-top: 26px; }
+    #panel { top: auto; height: 78vh; width: 100%; border-left: none; border-top: 1px solid #1f242e; transform: translateY(100%); padding: 56px 24px 40px; }
+    .street-label { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .win, #panel, .scrim, .hint { transition: none; }
+    .flicker, .twinkle { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg id="city" role="img" aria-label="A night skyline. Each lit building is a project; use Tab to move between them and Enter to open one."></svg>
+
+<div class="sky-text">
+  <div>
+    <h1 class="name">NEDAS ADAMAVICIUS</h1>
+    <p class="role">Product-facing software engineer</p>
+    <p class="hint" id="hint">Each building is something I built. Click one.</p>
+  </div>
+  <nav class="links" aria-label="Elsewhere">
+    <a href="https://www.linkedin.com/in/nedasadamavicius/" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://github.com/nedasadamavicius" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1" aria-hidden="true">
+  <button class="close" id="close">Close</button>
+  <div id="panel-body"></div>
+  <div class="nav-row">
+    <button id="prev">Previous</button>
+    <button id="next">Next</button>
+  </div>
+</aside>
+
+<!-- Story content: readable without JS / by crawlers -->
+<div class="stories" id="stories">
+  <article data-id="dp">
+    <h2>Dynamic Program</h2>
+    <p>My own product. I discovered the need for it, then took it from early prototypes to a shipped, evolving product, live on the App Store and Google Play.</p>
+    <p><a href="https://dynamicprogram.app/" target="_blank" rel="noopener">dynamicprogram.app</a></p>
+  </article>
+  <article data-id="asml">
+    <h2>ASML</h2>
+    <ul>
+      <li><strong>Metrology:</strong> a dashboard and ETL pipeline that replaced a manual workflow, saving up to 50% of the time.</li>
+      <li><strong>Machine Control &amp; Infrastructure:</strong> a DSL code generator that uses an internal API to generate DSL code, which in turn generates C++ code for ASML machines.</li>
+    </ul>
+  </article>
+  <article data-id="fsfe">
+    <h2>FSFE</h2>
+    <p>Owned an improvement end to end: cut slow graph database queries from ~80s to ~30s, and made it usable in the UI through a search filter, live on <a href="https://tedective.org" target="_blank" rel="noopener">TEDective</a>.</p>
+    <p>Also raised test coverage to 85%.</p>
+  </article>
+  <article data-id="fontys">
+    <h2>Fontys</h2>
+    <p>SWE &amp; PM on a generative AI project tackling bias in dermatology datasets, awarded for real-world impact.</p>
+    <p>Was responsible for, and helped ship, reproducible pipelines with Nix and Docker that run the same on macOS, Linux and Windows.</p>
+  </article>
+  <article data-id="about">
+    <h2>About</h2>
+    <p>What drives me is bridging people and software: understanding what people actually need, and building software that helps them, using AI to get there efficiently.</p>
+    <p>I care about actually shipping things, owning what I build, and not overcomplicating stuff.</p>
+    <p class="aside"><strong>Fun fact:</strong> you'll never meet anyone as committed to building what truly matters. I have the history to back it up; most who claim it don't.</p>
+    <p>Find me on <a href="https://www.linkedin.com/in/nedasadamavicius/" target="_blank" rel="noopener">LinkedIn</a> or <a href="https://github.com/nedasadamavicius" target="_blank" rel="noopener">GitHub</a>.</p>
+  </article>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('city');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Landmark buildings (the projects). x = centre as fraction of width.
+  const LANDMARKS = [
+    { id: 'dp',     label: ['Dynamic', 'Program'], x: .2,  w: .095, h: .6,  setback: .55, antenna: true, beam: true },
+    { id: 'asml',   label: ['ASML'],               x: .38, w: .09,  h: .45, setback: .7 },
+    { id: 'fsfe',   label: ['FSFE'],               x: .54, w: .07,  h: .37 },
+    { id: 'fontys', label: ['Fontys'],             x: .7,  w: .085, h: .41, setback: .6 },
+    { id: 'about',  label: ['About'],        x: .86, w: .065, h: .26 },
+  ];
+
+  const el = (tag, attrs = {}, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  let W, H, gy, beam, beamGrad, spot, lamp, base, buildingEls = {};
+  const state = { angle: -Math.PI / 2 + .45, target: null, pointer: null, lastMove: -1e9, focus: null };
+
+  function windows(g, x, y, w, h, rand, opts) {
+    const cw = opts.cw, rh = opts.rh, ww = opts.ww, wh = opts.wh;
+    const cols = Math.max(1, Math.floor((w - 8) / cw));
+    const rows = Math.max(1, Math.floor((h - 14) / rh));
+    const ox = x + (w - (cols - 1) * cw - ww) / 2;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const lit = rand() < opts.p;
+      if (!lit && !opts.all) continue;
+      const o = lit ? (.35 + rand() * .45) : .05;
+      const win = el('rect', { x: (ox + c * cw).toFixed(1), y: (y + 12 + r * rh).toFixed(1), width: ww, height: wh, class: 'win' }, g);
+      win.style.setProperty('--o', o.toFixed(2));
+      if (opts.all) win.style.transitionDelay = Math.round(rand() * 420) + 'ms';
+      if (lit && opts.flicker && rand() < .08) { win.classList.add('flicker'); win.style.animationDelay = (-rand() * 9).toFixed(1) + 's'; }
+    }
+  }
+
+  function render() {
+    W = window.innerWidth; H = window.innerHeight;
+    const small = W < 640;
+    const groundH = small ? 58 : 72;
+    gy = H - groundH;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = '';
+    buildingEls = {};
+    const rand = rng(7);
+
+    const defs = el('defs', {}, svg);
+    const sky = el('linearGradient', { id: 'sky', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#040507' }, sky);
+    el('stop', { offset: .65, 'stop-color': '#0f1217' }, sky);
+    el('stop', { offset: 1, 'stop-color': '#1b1f27' }, sky);
+    beamGrad = el('linearGradient', { id: 'beamGrad', gradientUnits: 'userSpaceOnUse' }, defs);
+    el('stop', { offset: 0, 'stop-color': '#e8e4d6', 'stop-opacity': .32 }, beamGrad);
+    el('stop', { offset: 1, 'stop-color': '#e8e4d6', 'stop-opacity': 0 }, beamGrad);
+    const glow = el('radialGradient', { id: 'glow' }, defs);
+    el('stop', { offset: 0, 'stop-color': '#efe9d8', 'stop-opacity': .28 }, glow);
+    el('stop', { offset: 1, 'stop-color': '#efe9d8', 'stop-opacity': 0 }, glow);
+
+    el('rect', { width: W, height: H, fill: 'url(#sky)' }, svg);
+
+    // Stars
+    const stars = el('g', {}, svg);
+    const nStars = Math.round(W * H / 9000);
+    for (let i = 0; i < nStars; i++) {
+      const s = el('circle', { cx: (rand() * W).toFixed(1), cy: (rand() * gy * .6).toFixed(1), r: (rand() * .9 + .3).toFixed(2), class: 'star', opacity: (rand() * .5 + .1).toFixed(2) }, stars);
+      if (rand() < .2) { s.classList.add('twinkle'); s.style.animationDelay = (-rand() * 5).toFixed(1) + 's'; }
+    }
+
+    // Far skyline
+    const far = el('g', { fill: '#0b0d12' }, svg);
+    for (let x = -10; x < W;) {
+      const w = 30 + rand() * 70, h = gy * (.12 + rand() * .32);
+      el('rect', { x: x.toFixed(1), y: (gy - h).toFixed(1), width: w.toFixed(1), height: h.toFixed(1) }, far);
+      windows(far, x, gy - h, w, h, rand, { cw: 12, rh: 16, ww: 2, wh: 3, p: .05, flicker: false });
+      x += w + rand() * 6;
+    }
+
+    // Searchlight beam (behind near buildings)
+    beam = el('polygon', { fill: 'url(#beamGrad)' }, svg);
+    spot = el('ellipse', { fill: 'url(#glow)', rx: 0, ry: 0 }, svg);
+
+    // Near filler skyline
+    const near = el('g', { fill: '#06070a' }, svg);
+    for (let x = -10; x < W;) {
+      const w = 26 + rand() * 60, h = gy * (.06 + rand() * .18);
+      el('rect', { x: x.toFixed(1), y: (gy - h).toFixed(1), width: w.toFixed(1), height: h.toFixed(1) }, near);
+      windows(near, x, gy - h, w, h, rand, { cw: 11, rh: 15, ww: 3, wh: 4, p: .1, flicker: true });
+      x += w + rand() * 4;
+    }
+
+    // Ground
+    el('rect', { x: 0, y: gy, width: W, height: H - gy, fill: '#020203' }, svg);
+    el('line', { x1: 0, y1: gy + .5, x2: W, y2: gy + .5, stroke: '#1a1e26' }, svg);
+
+    // Landmarks
+    const usable = gy - (small ? 230 : 190);
+    LANDMARKS.forEach((L, i) => {
+      const bw = Math.max(small ? 46 : 70, Math.min(170, W * L.w));
+      const bh = Math.max(80, Math.min(usable, gy * L.h));
+      const bx = W * L.x - bw / 2, by = gy - bh;
+      const g = el('g', { class: 'bld', tabindex: 0, role: 'button', 'aria-label': L.label.join(' ') + ': open story', 'data-id': L.id }, svg);
+      const shape = [];
+      let topY = by, topX = bx + bw / 2;
+      if (L.setback) {
+        const sw = bw * L.setback, sh = Math.min(bh * .14, 60);
+        el('rect', { class: 'body', x: bx, y: by + sh, width: bw, height: bh - sh }, g);
+        el('rect', { class: 'body', x: bx + (bw - sw) / 2, y: by, width: sw, height: sh + 1 }, g);
+        shape.push(`M${bx},${gy} V${by + sh} H${bx + (bw - sw) / 2} V${by} H${bx + (bw + sw) / 2} V${by + sh} H${bx + bw} V${gy}`);
+      } else {
+        el('rect', { class: 'body', x: bx, y: by, width: bw, height: bh }, g);
+        shape.push(`M${bx},${gy} V${by} H${bx + bw} V${gy}`);
+      }
+      if (L.antenna) {
+        const ah = Math.min(46, bh * .12);
+        el('rect', { class: 'body', x: topX - 1.5, y: by - ah, width: 3, height: ah }, g);
+        topY = by - ah;
+      }
+      el('path', { class: 'rim', d: shape.join(' ') }, g);
+      const wr = rng(100 + i);
+      windows(g, bx, by + (L.setback ? Math.min(bh * .14, 60) : 0), bw, bh - (L.setback ? Math.min(bh * .14, 60) : 0), wr,
+        { cw: small ? 10 : 14, rh: small ? 15 : 19, ww: small ? 3 : 4, wh: small ? 4 : 6, p: .22, all: true, flicker: false });
+      // invisible hit area covering the building + its label
+      el('rect', { x: bx - 6, y: topY - 10, width: bw + 12, height: H - topY + 10, fill: 'transparent' }, g);
+
+      const label = el('text', { class: 'street-label', x: bx + bw / 2, y: gy + (small ? 22 : 28), 'text-anchor': 'middle' }, svg);
+      L.label.forEach((line, j) => { const t = el('tspan', { x: bx + bw / 2, dy: j ? (small ? 12 : 15) : 0 }, label); t.textContent = line; });
+
+      buildingEls[L.id] = { g, label, cx: bx + bw / 2, top: by, topY };
+      if (L.beam) base = { x: topX, y: topY };
+      if (state.focus === L.id) g.classList.add('on');
+
+      g.addEventListener('pointerenter', () => hover(L.id, true));
+      g.addEventListener('pointerleave', () => hover(L.id, false));
+      g.addEventListener('focus', () => hover(L.id, true));
+      g.addEventListener('blur', () => hover(L.id, false));
+      g.addEventListener('click', () => open(L.id));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(L.id); } });
+    });
+
+    lamp = el('circle', { cx: base.x, cy: base.y, r: 3, fill: '#f3ecd6' }, svg);
+    drawBeam();
+  }
+
+  function hover(id, on) {
+    const b = buildingEls[id]; if (!b) return;
+    if (current === id) on = true;
+    b.g.classList.toggle('on', on);
+    b.label.classList.toggle('on', on);
+    state.focus = on ? id : (state.focus === id ? null : state.focus);
+  }
+
+  // Beam
+  function targetAngle(t) {
+    const f = state.focus && buildingEls[state.focus];
+    if (f && state.focus !== 'dp') return { a: Math.atan2(f.top - base.y, f.cx - base.x), len: Math.hypot(f.cx - base.x, f.top - base.y), spot: f };
+    if (state.pointer && t - state.lastMove < 3500 && state.focus !== 'dp') {
+      let a = Math.atan2(state.pointer.y - base.y, state.pointer.x - base.x);
+      if (a > -0.2 && a < Math.PI / 2) a = -0.2; else if (a >= Math.PI / 2 || a < -Math.PI + 0.2) a = -Math.PI + 0.2;
+      return { a };
+    }
+    if (state.focus === 'dp') return { a: -Math.PI / 2 };
+    return { a: -Math.PI / 2 + Math.sin(t / 4200) * .75 };
+  }
+
+  let beamLen = 0;
+  function drawBeam(tgt) {
+    if (!base) return;
+    const full = Math.hypot(W, H) * 1.2;
+    const len = tgt && tgt.len ? tgt.len : full;
+    beamLen += ((len) - beamLen) * (reduced ? 1 : .12);
+    const a = state.angle, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
+    const spread = Math.tan(.06) * beamLen + 6;
+    const ex = base.x + dx * beamLen, ey = base.y + dy * beamLen;
+    beam.setAttribute('points', `${base.x + px * 2.5},${base.y + py * 2.5} ${base.x - px * 2.5},${base.y - py * 2.5} ${ex - px * spread},${ey - py * spread} ${ex + px * spread},${ey + py * spread}`);
+    beamGrad.setAttribute('x1', base.x); beamGrad.setAttribute('y1', base.y);
+    beamGrad.setAttribute('x2', base.x + dx * Math.min(beamLen * 1.1, full)); beamGrad.setAttribute('y2', base.y + dy * Math.min(beamLen * 1.1, full));
+    const s = tgt && tgt.spot;
+    spot.setAttribute('cx', s ? s.cx : ex); spot.setAttribute('cy', s ? s.top : ey);
+    spot.setAttribute('rx', s ? spread * 1.6 : 0); spot.setAttribute('ry', s ? spread * .7 : 0);
+  }
+
+  function tick(t) {
+    const tgt = targetAngle(t);
+    let d = tgt.a - state.angle;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    state.angle += d * .06;
+    drawBeam(tgt);
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    state.pointer = { x: e.clientX, y: e.clientY };
+    state.lastMove = performance.now();
+  }, { passive: true });
+
+  // Panel
+  const panel = document.getElementById('panel');
+  const body = document.getElementById('panel-body');
+  const scrim = document.getElementById('scrim');
+  const hint = document.getElementById('hint');
+  const order = LANDMARKS.map((l) => l.id);
+  const stories = {};
+  document.querySelectorAll('#stories article').forEach((a) => (stories[a.dataset.id] = a.innerHTML));
+  let current = null, returnFocus = null;
+
+  function open(id) {
+    if (!current) returnFocus = document.activeElement;
+    if (current && current !== id) { const prev = current; current = null; hover(prev, false); }
+    current = id;
+    body.innerHTML = stories[id];
+    const h = body.querySelector('h2'); if (h) h.id = 'panel-title';
+    panel.classList.add('open'); scrim.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+    hover(id, true);
+    hint.classList.add('gone');
+    panel.scrollTop = 0;
+    panel.focus({ preventScroll: true });
+  }
+  function close() {
+    if (!current) return;
+    const id = current; current = null;
+    hover(id, false);
+    panel.classList.remove('open'); scrim.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+    if (returnFocus && returnFocus.focus) returnFocus.focus({ preventScroll: true });
+    if (returnFocus && returnFocus.classList && returnFocus.classList.contains('bld')) hover(returnFocus.dataset.id, true);
+  }
+  const step = (n) => { const i = order.indexOf(current); open(order[(i + n + order.length) % order.length]); };
+
+  document.getElementById('close').addEventListener('click', close);
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  scrim.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => {
+    if (!current) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'Tab') {
+      const f = panel.querySelectorAll('button, a[href]');
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+  render();
+  if (!reduced) requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
