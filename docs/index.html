@@ -35,11 +35,11 @@
   .links a:hover, .links a:focus-visible { color: var(--ink); text-decoration: underline; }
 
   /* SVG bits */
-  .win { fill: #c9a94a; opacity: var(--o); transition: opacity .35s ease; }
+  .win { fill: #c9a94a; opacity: var(--o); transition: opacity .4s ease; }
   .bld { cursor: pointer; outline: none; }
   .bld .body { fill: #020203; transition: fill .3s; }
   .bld .rim { fill: none; stroke: rgba(216, 221, 230, .07); stroke-width: 1; transition: stroke .3s; }
-  .bld.on .win { opacity: .92; }
+  .bld.on .win { opacity: .92; transition: opacity .12s ease-out var(--d, 0ms); }
   .bld.on .rim { stroke: rgba(201, 169, 74, .35); }
   .bld:focus-visible .rim { stroke: var(--amber); stroke-width: 1.5; }
   .street-label { fill: var(--dim); font: 12px var(--font); transition: fill .3s; pointer-events: none; }
@@ -192,7 +192,7 @@
       const o = lit ? (.35 + rand() * .45) : .05;
       const win = el('rect', { x: (ox + c * cw).toFixed(1), y: (y + 12 + r * rh).toFixed(1), width: ww, height: wh, class: 'win' }, g);
       win.style.setProperty('--o', o.toFixed(2));
-      if (opts.all) win.style.transitionDelay = Math.round(rand() * 420) + 'ms';
+      if (opts.all) win.style.setProperty('--d', Math.round(rand() * 110) + 'ms');
       if (lit && opts.flicker && rand() < .08) { win.classList.add('flicker'); win.style.animationDelay = (-rand() * 9).toFixed(1) + 's'; }
     }
   }
@@ -330,7 +330,7 @@
     if (!base) return;
     const full = Math.hypot(W, H) * 1.2;
     const len = tgt && tgt.len ? tgt.len : full;
-    beamLen += ((len) - beamLen) * (reduced ? 1 : .12);
+    beamLen += (len - beamLen) * (reduced ? 1 : (tgt && tgt.k) || .2);
     const a = state.angle, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
     const spread = Math.tan(.06) * beamLen + 6;
     const ex = base.x + dx * beamLen, ey = base.y + dy * beamLen;
@@ -342,12 +342,17 @@
     spot.setAttribute('rx', s ? spread * 1.6 : 0); spot.setAttribute('ry', s ? spread * .7 : 0);
   }
 
+  // Frame-rate independent easing: rate = how quickly the beam closes the gap (per second).
+  let lastT = 0;
   function tick(t) {
+    const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t;
     const tgt = targetAngle(t);
     let d = tgt.a - state.angle;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    state.angle += d * .06;
+    const rate = state.focus ? 18 : (state.pointer && t - state.lastMove < 3500 ? 9 : 3);
+    tgt.k = 1 - Math.exp(-rate * dt);
+    state.angle += d * tgt.k;
     drawBeam(tgt);
     requestAnimationFrame(tick);
   }
